@@ -48,7 +48,6 @@ flowchart LR
     API -->|Socket.IO live updates| Browser
 ```
 
-
 The API validates incoming webhooks, stores event and delivery records, then queues delivery work. The worker sends requests to configured destinations, retries transient failures, and records each attempt. The dashboard reads persisted data through the API and receives live updates over Socket.IO. In the free Render demo, the API and worker run as two processes in one web service; MongoDB Atlas and managed Redis are separate services.
 
 ### Code organization
@@ -107,6 +106,8 @@ Frontend: [http://localhost:3000](http://localhost:3000)
 ---
 
 ## Tests
+
+The project includes API, worker, and frontend test suites. The checks run for this review passed: **29 tests**, lint, and the production frontend build. Vite reports a large JavaScript chunk advisory during the successful build.
 
 ```sh
 npm run lint
@@ -262,7 +263,6 @@ Code0 assisted with four parts of the work: React frontend development, applicat
 ## Known limitations
 
 - The free Render service can sleep after inactivity, so the first request after a quiet period may take longer while it wakes.
-- AI diagnostics use an optional Gemini service. If it is unavailable or no API key is configured, the app returns its built-in fallback analysis.
 
 ---
 

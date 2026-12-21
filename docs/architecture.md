@@ -2,41 +2,19 @@
 
 ## Overview
 
-RelayOps AI is structured as a **modular monolith API + separate asynchronous BullMQ worker + React/Tailwind frontend** sharing domain models and security utilities via `@relayops/shared`.
+RelayOps AI is structured as a **modular Express API + asynchronous BullMQ worker + React/Tailwind frontend** sharing domain models and security utilities via `@relayops/shared`. The API and worker are separate processes. In the free Render demo, they run together in one web service; MongoDB Atlas and managed Redis are external services.
 
-```text
-                    USER / BROWSER
-                          │
-                          ▼
-               React + Vite + Tailwind UI
-                (Nginx in Docker Compose)
-                     │           │
-                REST /api/v1   Socket.IO
-                     │           │
-                     ▼           ▼
-                Express.js Modular API
-          ┌──────────┼───────────┼──────────┐
-          │          │           │          │
-          ▼          ▼           ▼          ▼
-      MongoDB      Redis       BullMQ    Gemini AI
-    (Truth/Logs) (Cache/RL/   (Queue)   (Redacted
-                  PubSub)        │       Analysis)
-                                 ▼
-                         Delivery Worker
-                         (apps/worker)
-                                 │
-                   ┌─────────────┴─────────────┐
-                   │                           │
-              Circuit Breaker             SSRF Guard
-                   │                           │
-                   └─────────────┬─────────────┘
-                                 ▼
-                         Destination API
-                   ┌─────────────┴─────────────┐
-                   ▼                           ▼
-               2xx Delivered          Retry / Dead-Letter
-                                   (Exp. Backoff + Jitter,
-                                     Retry-After for 429)
+```mermaid
+flowchart LR
+    Sender[Webhook sender] -->|HTTPS webhook| API[Express API]
+    Browser[React dashboard] <-->|REST API| API
+    API -->|persist event and delivery| Mongo[(MongoDB)]
+    API -->|enqueue delivery| Redis[(Redis + BullMQ)]
+    Redis --> Worker[Delivery worker]
+    Worker -->|signed HTTP request| Destination[Destination API]
+    Worker -->|persist attempts and status| Mongo
+    API -->|Socket.IO updates| Browser
+    API -.->|redacted diagnostics| Gemini[Gemini AI]
 ```
 
 ## Key Engineering Decisions
