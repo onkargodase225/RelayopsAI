@@ -17,6 +17,7 @@
     "dev:frontend": "npm run dev --workspace @relayops/frontend",
     "start:api": "npm run start --workspace @relayops/api",
     "start:worker": "npm run start --workspace @relayops/worker",
+    "start:render": "node scripts/start-render.js",
     "build": "npm run build --workspace @relayops/frontend",
     "preview": "npm run preview --workspace @relayops/frontend",
     "seed": "npm run seed --workspace @relayops/api",

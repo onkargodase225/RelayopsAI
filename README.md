@@ -121,120 +121,74 @@ Walkthrough for failure → retry → DLQ → AI → replay: [docs/testing.md](d
 
 ## Deploy (Render + Vercel)
 
-The frontend is a static Vite app. The API and worker are long-running Node processes that need MongoDB and Redis. That split maps cleanly to **Vercel (frontend)** and **Render (API + worker)**.
+The Vite frontend runs on Vercel. For the free Render demo, one free web service runs the Express API and BullMQ worker together; MongoDB Atlas and managed Redis remain external dependencies.
 
-### 1. Managed data stores
+### 1. Prepare MongoDB and Redis
 
-Create these first (free tiers are enough for the demo):
+Create a MongoDB Atlas database and a managed Redis instance (for example Upstash). Add Render's outbound IP access to MongoDB Atlas. If your Atlas setup requires a broad allowlist, use `0.0.0.0/0` only for this demo and use strong database credentials.
 
-1. **MongoDB Atlas** — cluster, database user, network access `0.0.0.0/0` (or Render outbound IPs). Copy the `mongodb+srv://...` URI.
-2. **Upstash Redis** (or Redis Cloud) — copy the `rediss://...` URL. Redis is required for queues, rate limits, and realtime.
+Copy the MongoDB URI and Redis TLS URI (`rediss://...`) for Render. Do not commit these values or put them in Vercel.
 
-Generate secrets:
+Generate separate JWT secrets and a 32-byte encryption key:
 
 ```sh
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Run that three times for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `ENCRYPTION_KEY` (use 64 hex characters for the encryption key).
+Use the first two outputs for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`, and the third for `ENCRYPTION_KEY`. Keep the encryption key unchanged after saving integration secrets.
 
-### 2. Render — API
+### 2. Deploy the free Render API and worker
 
-1. New **Web Service**, connect this GitHub repo.
-2. Runtime: **Docker**
-3. Dockerfile path: `apps/api/Dockerfile`
-4. Docker build context: repository root (`.`)
-5. Health check path: `/health/live`
+The root [render.yaml](render.yaml) defines one Docker web service on Render's free plan. The container starts the API and worker under a small supervisor so either process stopping also stops the service.
 
-Environment variables:
+In Render, create a **Blueprint** from this GitHub repository and its `main` branch. Set the requested environment values in Render:
 
-| Key | Value |
+| Variable | Value |
 | --- | --- |
-| `NODE_ENV` | `production` |
-| `HOST` | `0.0.0.0` |
-| `MONGODB_URI` | Atlas URI |
-| `REDIS_URL` | Upstash `rediss://...` URI |
-| `JWT_ACCESS_SECRET` | random secret |
-| `JWT_REFRESH_SECRET` | random secret |
-| `ENCRYPTION_KEY` | 32-byte / 64-hex secret |
-| `CLIENT_URL` | `https://YOUR-APP.vercel.app` (comma-separated if you have preview URLs) |
-| `GEMINI_API_KEY` | optional |
-| `GEMINI_MODEL` | `gemini-3.5-flash` |
-| `ALLOW_PRIVATE_DESTINATIONS` | `false` |
+| `MONGODB_URI` | Atlas connection string |
+| `REDIS_URL` | Managed Redis `rediss://...` URL |
+| `JWT_ACCESS_SECRET` | First generated JWT secret |
+| `JWT_REFRESH_SECRET` | Second generated JWT secret |
+| `ENCRYPTION_KEY` | Generated 32-byte key |
+| `CLIENT_URL` | Exact Vercel origin, for example `https://relayopsai-nine.vercel.app` |
+| `WORKER_CONCURRENCY` | `2` (set by the Blueprint) |
+| `GEMINI_API_KEY` | Optional |
 
-Do **not** hardcode `PORT`. Render injects it; the API already listens on `process.env.PORT`.
+The Blueprint also sets `NODE_ENV=production`, `HOST=0.0.0.0`, and `ALLOW_PRIVATE_DESTINATIONS=false`. After deployment, copy the service URL, such as `https://relayops-api.onrender.com`.
 
-After the first deploy, note the public URL, for example `https://relayops-api.onrender.com`.
-
-Confirm:
+Check the API:
 
 ```sh
 curl https://YOUR-API.onrender.com/health/live
 curl https://YOUR-API.onrender.com/health/ready
 ```
 
-Ready should show `mongodb: up` and `redis: up`.
+Readiness should report MongoDB and Redis as up. Check Render logs for both `RelayOps AI API server listening` and `RelayOps AI Delivery Worker ready`.
 
-### 3. Render — worker
+### 3. Connect Vercel to Render
 
-1. New **Background Worker**, same repo.
-2. Runtime: **Docker**
-3. Dockerfile path: `apps/worker/Dockerfile`
-4. Docker build context: `.`
+In Vercel, open the project's **Settings → Environment Variables** and add these for Production:
 
-Environment variables:
-
-| Key | Value |
-| --- | --- |
-| `NODE_ENV` | `production` |
-| `MONGODB_URI` | same Atlas URI |
-| `REDIS_URL` | same Redis URI |
-| `ENCRYPTION_KEY` | **same** key as the API |
-| `WORKER_CONCURRENCY` | `5` |
-| `ALLOW_PRIVATE_DESTINATIONS` | `false` |
-
-The worker must share MongoDB, Redis, and `ENCRYPTION_KEY` with the API or deliveries will not run.
-
-You can also apply [render.yaml](render.yaml) from the Render Blueprint flow; fill in the `sync: false` secrets in the dashboard.
-
-### 4. Seed production data (optional)
-
-From a machine that can reach Atlas:
-
-```sh
-# Use the production MONGODB_URI / ENCRYPTION_KEY / JWT secrets in .env
-npm run seed
-```
-
-This prints the demo user and integration signing secrets. Do not seed if you want an empty production database.
-
-### 5. Vercel — frontend
-
-1. Import the GitHub repo into Vercel.
-2. Leave the **Root Directory** as the repository root (uses [vercel.json](vercel.json)).
-3. Framework: Vite (detected).
-4. Add environment variables, then deploy:
-
-| Key | Value |
+| Variable | Value |
 | --- | --- |
 | `VITE_API_URL` | `https://YOUR-API.onrender.com/api/v1` |
 | `VITE_SOCKET_URL` | `https://YOUR-API.onrender.com` |
 
-Vite inlines these at **build** time. If you change them, trigger a new Vercel deployment.
+Redeploy Vercel because Vite embeds these values at build time. `CLIENT_URL` in Render must exactly match the deployed Vercel site origin or browser API and Socket.IO requests will be rejected by CORS.
 
-5. Copy the Vercel URL back into Render `CLIENT_URL` and redeploy the API if you had not set it yet. CORS and Socket.IO reject unknown origins.
+### 4. Check the end-to-end workflow
 
-### 6. First login after deploy
+1. Open the Vercel app and register a workspace.
+2. Create an integration with a reachable public HTTPS destination. Private destinations are blocked in production.
+3. Send a correctly signed webhook to `https://YOUR-API.onrender.com/api/v1/webhooks/:integrationId`.
+4. Confirm the event and delivery appear in the dashboard and update without refreshing.
+5. Review worker logs and delivery attempts for success or retry behavior.
 
-1. Open the Vercel URL.
-2. Register a workspace, or sign in with the seeded demo user.
-3. Create an integration with a public `https://` destination (not localhost; SSRF protection blocks private IPs in production).
-4. Send a signed webhook to `https://YOUR-API.onrender.com/api/v1/webhooks/:integrationId`.
+### Free-tier limitations
 
-Free Render web services spin down after idle time. The first request after idle can take 30–60 seconds.
-
----
-
+Render free web services spin down after 15 minutes without inbound traffic and can take about a minute to wake. Because the API and worker share that service, job processing pauses while it is asleep and resumes after wake-up. This is suitable for an assessment demo, but it does not provide an always-on worker or production uptime. WebSockets and realtime updates are available while the service is awake. See [Render's free service limits](https://render.com/docs/free).
 ## Environment variables
 
 See [.env.example](.env.example) for the full list. Production must set `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`, and `CLIENT_URL`. `GEMINI_API_KEY` is optional.
@@ -243,27 +197,9 @@ See [.env.example](.env.example) for the full list. Production must set `MONGODB
 
 ## Screenshots
 
-Add PNG files under `screenshots/` using these names so they render on GitHub:
-
-| File | Screen |
-| --- | --- |
-| `screenshots/overview-dashboard.png` | Overview |
-| `screenshots/integrations.png` | Integrations |
-| `screenshots/event-details.png` | Event detail / replay |
-| `screenshots/ai-assistant.png` | AI assistant |
-
-![Overview](screenshots/overview-dashboard.png)
-![Integrations](screenshots/integrations.png)
-![Events](screenshots/event-details.png)
-![AI assistant](screenshots/ai-assistant.png)
-
-Live demo (fill in after deploy):
-
-- Frontend: _Vercel URL_
-- API: _Render URL_
+Screenshots can be added under `screenshots/` after the live app has sample data. Capture the overview, integrations, event detail, and AI assistant screens before final submission.
 
 ---
-
 ## Code0
 
 This internship assignment requires using the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) during development.
