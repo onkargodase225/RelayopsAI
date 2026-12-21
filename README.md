@@ -34,27 +34,26 @@ RelayOps AI helps teams ingest signed webhooks, deliver them to destination APIs
 
 ## Architecture
 
-```text
-Browser (React / Vercel)
-        |
-        | HTTPS + Socket.IO
-        v
-Express API (Render web service)
-   |            |            |
-   v            v            v
-MongoDB      Redis       Socket.IO
-Atlas        (queue,        ^
-             cache,         |
-             pub/sub)       |
-                |           |
-                v           |
-         BullMQ Worker (Render worker)
-                |
-                v
-         Destination API
+### Webhook delivery flow
+
+```mermaid
+flowchart LR
+    Sender[Webhook sender] -->|HTTPS webhook| API[Express API<br/>Render]
+    Browser[React dashboard<br/>Vercel] <-->|REST API| API
+    API -->|save events and deliveries| Mongo[(MongoDB Atlas)]
+    API -->|enqueue delivery| Redis[(Redis + BullMQ)]
+    Redis --> Worker[Delivery worker<br/>same Render service]
+    Worker -->|signed HTTP request| Destination[Destination API]
+    Worker -->|save attempts and results| Mongo
+    API -->|Socket.IO live updates| Browser
 ```
 
-API, worker, and shared models live in an npm workspace:
+
+The API validates incoming webhooks, stores event and delivery records, then queues delivery work. The worker sends requests to configured destinations, retries transient failures, and records each attempt. The dashboard reads persisted data through the API and receives live updates over Socket.IO. In the free Render demo, the API and worker run as two processes in one web service; MongoDB Atlas and managed Redis are separate services.
+
+### Code organization
+
+The API, worker, frontend, and shared models live in an npm workspace:
 
 ```text
 apps/api          REST API, Socket.IO, outbox dispatcher
@@ -253,19 +252,17 @@ The final file is a 20 × 30 px partial capture, so it is linked rather than dis
 
 Code0 assisted with four parts of the work: React frontend development, application workflow review, Vercel deployment setup, and project documentation. The full activity log and the checks performed are in [docs/code0-usage.md](docs/code0-usage.md).
 
-| # | Activity | What I verified | Outcome |
-| --- | --- | --- | --- |
-| 1 | React frontend development | Checked the deployed login, overview, integrations, events, deliveries, and AI screens. | Main frontend screens load on Vercel. |
-| 2 | Workflow testing | Checked API liveness/readiness and the AI analysis of a seeded failure. | API, MongoDB, and Redis reported healthy; the demo workflows loaded. |
-| 3 | Vercel deployment | Checked the Production deployment status and Render health endpoints. | Frontend deployed at [relayopsai-nine.vercel.app](https://relayopsai-nine.vercel.app). |
-| 4 | Documentation | Checked commands, deployment settings, and screenshot links against the project. | README and Code0 activity log updated. |
+| # | Activity | How Code0 helped | What I verified | Outcome |
+| --- | --- | --- | --- | --- |
+| 1 | React frontend development | Assisted with frontend components and workflows. | Checked the deployed login, overview, integrations, events, deliveries, and AI screens. | Main frontend screens load on Vercel. |
+| 2 | Workflow testing | Assisted with reviewing app flows and debugging. | Checked API liveness/readiness and AI analysis of a seeded failure. | API, MongoDB, and Redis reported healthy; demo screens loaded. |
+| 3 | Vercel deployment | Assisted with deployment and frontend environment setup. | Checked Production deployment status and Render health endpoints. | Frontend deployed at [relayopsai-nine.vercel.app](https://relayopsai-nine.vercel.app). |
+| 4 | Documentation | Assisted with organizing and writing project documentation. | Checked setup commands, deployment settings, and screenshot links. | README and Code0 activity log updated. |
+
 ## Known limitations
 
-- Multiple API replicas should use a Socket.IO Redis adapter for sticky realtime fan-out.
-- Standalone local MongoDB does not support multi-document transactions; the outbox falls back to sequential writes plus a sweeper. Atlas replica sets use transactions.
-- `ALLOW_PRIVATE_DESTINATIONS` is for local mock receivers only. Keep it `false` in production.
-- Gemini calls can take 15–30 seconds. Render HTTP timeouts may surface as a fallback analysis on the slowest requests.
-- Third-party cookies can be blocked between Vercel and Render. Session refresh also sends the refresh token in the request body so login still survives that restriction.
+- The free Render service can sleep after inactivity, so the first request after a quiet period may take longer while it wakes.
+- AI diagnostics use an optional Gemini service. If it is unavailable or no API key is configured, the app returns its built-in fallback analysis.
 
 ---
 
