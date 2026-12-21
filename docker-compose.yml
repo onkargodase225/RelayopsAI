@@ -1,0 +1,119 @@
+# ==============================================================================
+# RelayOps AI — Local & Production-Minded Docker Compose Stack
+# Services: mongodb, redis, api, worker, frontend (nginx)
+# ==============================================================================
+
+services:
+  mongodb:
+    image: mongo:8
+    container_name: relayops-mongodb
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - relayops
+
+  redis:
+    image: redis:7-alpine
+    container_name: relayops-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - relayops
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: relayops-api
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      HOST: 0.0.0.0
+      PORT: 5000
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/relayops}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local_docker_access_secret_replace_in_prod_32chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local_docker_refresh_secret_replace_in_prod_32chars}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-local_docker_encryption_key_replace_in_prod_32ch}
+      ALLOW_PRIVATE_DESTINATIONS: ${ALLOW_PRIVATE_DESTINATIONS:-true}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - relayops
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    container_name: relayops-worker
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/relayops}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-local_docker_encryption_key_replace_in_prod_32ch}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+      ALLOW_PRIVATE_DESTINATIONS: ${ALLOW_PRIVATE_DESTINATIONS:-true}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - relayops
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    container_name: relayops-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - relayops
+
+volumes:
+  mongo_data:
+  redis_data:
+
+networks:
+  relayops:
+    driver: bridge
+

@@ -1,0 +1,103 @@
+export const ROLES = Object.freeze({
+  OWNER: 'OWNER',
+  ADMIN: 'ADMIN',
+  DEVELOPER: 'DEVELOPER',
+  VIEWER: 'VIEWER',
+});
+
+export const ROLE_VALUES = Object.values(ROLES);
+
+export const ROLE_RANK = Object.freeze({
+  VIEWER: 1,
+  DEVELOPER: 2,
+  ADMIN: 3,
+  OWNER: 4,
+});
+
+export const INTEGRATION_TYPES = Object.freeze({
+  STRIPE: 'STRIPE',
+  SHOPIFY: 'SHOPIFY',
+  CRM: 'CRM',
+  INVENTORY: 'INVENTORY',
+  REST_API: 'REST_API',
+});
+
+export const INTEGRATION_TYPE_VALUES = Object.values(INTEGRATION_TYPES);
+
+export const INTEGRATION_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  DISABLED: 'DISABLED',
+});
+
+export const INTEGRATION_STATUS_VALUES = Object.values(INTEGRATION_STATUS);
+
+export const HTTP_METHODS = Object.freeze(['POST', 'PUT', 'PATCH']);
+
+export const DELIVERY_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RETRYING: 'RETRYING',
+  DELIVERED: 'DELIVERED',
+  FAILED: 'FAILED',
+  DEAD_LETTER: 'DEAD_LETTER',
+});
+
+export const DELIVERY_STATUS_VALUES = Object.values(DELIVERY_STATUS);
+
+export const EVENT_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  DELIVERED: 'DELIVERED',
+  FAILED: 'FAILED',
+  DEAD_LETTER: 'DEAD_LETTER',
+});
+
+export const EVENT_STATUS_VALUES = Object.values(EVENT_STATUS);
+
+export const DELIVERY_TRIGGER = Object.freeze({
+  WEBHOOK: 'WEBHOOK',
+  REPLAY: 'REPLAY',
+  TEST_PING: 'TEST_PING',
+});
+
+export const OUTBOX_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  DISPATCHED: 'DISPATCHED',
+  FAILED: 'FAILED',
+});
+
+export const CIRCUIT_STATE = Object.freeze({
+  CLOSED: 'CLOSED',
+  OPEN: 'OPEN',
+  HALF_OPEN: 'HALF_OPEN',
+});
+
+export const CIRCUIT_STATE_VALUES = Object.values(CIRCUIT_STATE);
+
+export const AUDIT_ACTIONS = Object.freeze({
+  ORG_CREATED: 'ORG_CREATED',
+  ORG_SETTINGS_UPDATED: 'ORG_SETTINGS_UPDATED',
+  MEMBER_INVITED: 'MEMBER_INVITED',
+  MEMBER_ROLE_CHANGED: 'MEMBER_ROLE_CHANGED',
+  MEMBER_REMOVED: 'MEMBER_REMOVED',
+  INTEGRATION_CREATED: 'INTEGRATION_CREATED',
+  INTEGRATION_UPDATED: 'INTEGRATION_UPDATED',
+  INTEGRATION_DISABLED: 'INTEGRATION_DISABLED',
+  INTEGRATION_ENABLED: 'INTEGRATION_ENABLED',
+  INTEGRATION_DELETED: 'INTEGRATION_DELETED',
+  INTEGRATION_SECRET_ROTATED: 'INTEGRATION_SECRET_ROTATED',
+  INTEGRATION_TESTED: 'INTEGRATION_TESTED',
+  EVENT_REPLAYED: 'EVENT_REPLAYED',
+  AI_ANALYSIS_REQUESTED: 'AI_ANALYSIS_REQUESTED',
+});
+
+export const QUEUE_NAMES = Object.freeze({
+  DELIVERY: 'webhook-delivery',
+  DLQ: 'webhook-dlq',
+});
+
+export const CHANNELS = Object.freeze({
+  REALTIME: 'relayops:realtime',
+});
+
+export const SEVERITY_LEVELS = Object.freeze(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+

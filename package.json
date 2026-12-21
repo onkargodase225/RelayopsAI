@@ -1,0 +1,43 @@
+{
+  "name": "relayops-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "RelayOps AI — API Integration Reliability & Observability Platform",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @relayops/api",
+    "dev:worker": "npm run dev --workspace @relayops/worker",
+    "dev:frontend": "npm run dev --workspace @relayops/frontend",
+    "start:api": "npm run start --workspace @relayops/api",
+    "start:worker": "npm run start --workspace @relayops/worker",
+    "build": "npm run build --workspace @relayops/frontend",
+    "preview": "npm run preview --workspace @relayops/frontend",
+    "seed": "npm run seed --workspace @relayops/api",
+    "mock-receiver": "node scripts/mock-receiver.js",
+    "test": "npm run test:api && npm run test:worker && npm run test:frontend",
+    "test:api": "npm run test --workspace @relayops/api",
+    "test:worker": "npm run test --workspace @relayops/worker",
+    "test:frontend": "npm run test --workspace @relayops/frontend",
+    "lint": "eslint \"apps/*/src/**/*.{js,jsx}\" \"packages/*/src/**/*.js\" \"scripts/**/*.js\"",
+    "format": "prettier --write \"apps/*/src/**/*.{js,jsx,css}\" \"packages/*/src/**/*.js\" \"scripts/**/*.js\"",
+    "format:check": "prettier --check \"apps/*/src/**/*.{js,jsx,css}\" \"packages/*/src/**/*.js\" \"scripts/**/*.js\""
+  },
+  "devDependencies": {
+    "eslint": "^9.17.0",
+    "eslint-plugin-react": "^7.37.2",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2"
+  },
+  "overrides": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

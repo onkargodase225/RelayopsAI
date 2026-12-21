@@ -1,0 +1,232 @@
+{
+  "info": {
+    "name": "RelayOps AI API",
+    "description": "Complete Postman collection for RelayOps AI v1 REST API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "integrationId", "value": "" },
+    { "key": "signingSecret", "value": "" },
+    { "key": "eventId", "value": "" },
+    { "key": "deliveryId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/health/live" } },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" } }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Morgan\",\n  \"email\": \"alex@example.com\",\n  \"password\": \"Password123!\",\n  \"organizationName\": \"Acme Commerce\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.accessToken) pm.collectionVariables.set('accessToken', json.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@relayops.dev\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations",
+      "item": [
+        {
+          "name": "Create Integration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.integration?.id) pm.collectionVariables.set('integrationId', json.data.integration.id);",
+                  "if (json.data?.signingSecret) pm.collectionVariables.set('signingSecret', json.data.signingSecret);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/integrations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Inventory Demo\",\n  \"type\": \"INVENTORY\",\n  \"destinationUrl\": \"http://localhost:4001/webhooks/inventory\",\n  \"method\": \"POST\",\n  \"retryConfig\": { \"maxAttempts\": 3, \"initialDelayMs\": 1500, \"timeoutMs\": 5000 }\n}"
+            }
+          }
+        },
+        {
+          "name": "List Integrations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/integrations"
+          }
+        },
+        {
+          "name": "Test Connectivity",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/integrations/{{integrationId}}/test"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhook Ingestion",
+      "item": [
+        {
+          "name": "Send Signed Webhook",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const secret = pm.collectionVariables.get('signingSecret');",
+                  "const ts = Math.floor(Date.now() / 1000);",
+                  "const body = pm.request.body.raw;",
+                  "const sig = CryptoJS.HmacSHA256(`${ts}.${body}`, secret).toString(CryptoJS.enc.Hex);",
+                  "pm.request.headers.upsert({ key: 'X-RelayOps-Signature', value: `t=${ts},v1=${sig}` });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.eventRefId) pm.collectionVariables.set('eventId', json.data.eventRefId);",
+                  "if (json.data?.deliveryId) pm.collectionVariables.set('deliveryId', json.data.deliveryId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/webhooks/{{integrationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"eventId\":\"evt_1001\",\"eventType\":\"order.created\",\"data\":{\"orderId\":\"ORD-1001\",\"amount\":2500,\"customer\":\"Customer A\"}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events & Deliveries",
+      "item": [
+        {
+          "name": "List Events",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/events?limit=20"
+          }
+        },
+        {
+          "name": "Event Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "Replay Delivery",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{deliveryId}}/replay"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics, AI & Audit",
+      "item": [
+        {
+          "name": "Analytics Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/analytics/overview"
+          }
+        },
+        {
+          "name": "Analytics Trends (24h)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/analytics/trends?range=24h"
+          }
+        },
+        {
+          "name": "AI Analyze Delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/analyze/{{deliveryId}}",
+            "body": { "mode": "raw", "raw": "{ \"question\": \"Why did this delivery fail?\" }" }
+          }
+        },
+        {
+          "name": "Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/audit-logs?limit=25"
+          }
+        }
+      ]
+    }
+  ]
+}
+
