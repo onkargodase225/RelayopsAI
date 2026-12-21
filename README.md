@@ -123,6 +123,8 @@ Walkthrough for failure → retry → DLQ → AI → replay: [docs/testing.md](d
 
 The Vite frontend runs on Vercel. For the free Render demo, one free web service runs the Express API and BullMQ worker together; MongoDB Atlas and managed Redis remain external dependencies.
 
+Live app: [Frontend](https://relayopsai-nine.vercel.app) · [API health](https://relayops-api-6a9k.onrender.com/health/live)
+
 ### 1. Prepare MongoDB and Redis
 
 Create a MongoDB Atlas database and a managed Redis instance (for example Upstash). Add Render's outbound IP access to MongoDB Atlas. If your Atlas setup requires a broad allowlist, use `0.0.0.0/0` only for this demo and use strong database credentials.
@@ -197,9 +199,56 @@ See [.env.example](.env.example) for the full list. Production must set `MONGODB
 
 ## Screenshots
 
-Screenshots can be added under `screenshots/` after the live app has sample data. Capture the overview, integrations, event detail, and AI assistant screens before final submission.
+Screenshots follow the user workflow. Event and delivery examples come from the seeded demo data; the HTTP 500 is simulated. The seeded localhost integrations were not replayed.
 
----
+### 1. Login
+
+![RelayOps AI login page](screenshots/01-login.png)
+
+### 2. Overview dashboard
+
+![Workspace overview dashboard](screenshots/02-overview-dashboard.png)
+
+### 3. Integrations
+
+![Configured integrations](screenshots/03-integrations.png)
+
+### 4. Events
+
+![Event explorer](screenshots/04-events-list.png)
+
+### 5. Deliveries
+
+![Delivery queue and statuses](screenshots/05-deliveries.png)
+
+### 6. AI assistant
+
+![AI assistant prompt screen](screenshots/06-ai-assistant-prompt.png)
+
+### 7. Audit logs
+
+![Organization audit log](screenshots/07-audit-logs.png)
+
+### 8. Organization settings
+
+![Organization settings and members](screenshots/08-settings.png)
+
+### 9. Event details
+
+![Dead-letter event summary and payload](screenshots/09-event-details.png)
+
+### 10. Delivery attempt
+
+![Simulated HTTP 500 delivery attempt](screenshots/10-delivery-attempt.png)
+
+### 11. AI root-cause analysis
+
+![AI analysis of the simulated delivery failure](screenshots/11-ai-root-cause-analysis.png)
+
+### 12. Capture fragment
+
+The final file is a 20 × 30 px partial capture, so it is linked rather than displayed as an app screenshot: [view capture fragment](screenshots/12-capture-fragment-20x30.png).
+
 ## Code0
 
 This internship assignment requires using the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) during development.
