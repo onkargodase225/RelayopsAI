@@ -1,43 +1,33 @@
-# Code0 Development Log
+# Code0 Development Activities
 
-Frigga Cloud asks candidates to use the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and to record 3–5 real development activities. Complete this log from your own sessions before submitting.
+The following entries summarize Code0 assistance during implementation, workflow review, deployment, and documentation. Verification steps describe checks made against the running app and repository.
 
-## Activity 1
+## 1. React frontend development
 
-- **Task:**
-- **How Code0 helped:**
-- **What I verified myself:**
-- **Outcome:**
-- **Screenshot:** `screenshots/code0-1.png`
+- **Task:** Build the React frontend screens and connect them to the API.
+- **How Code0 helped:** Assisted with frontend component and workflow development.
+- **What I verified:** Opened the deployed app and checked the login, overview, integrations, events, deliveries, and AI screens.
+- **Outcome:** The frontend is deployed on Vercel and the main screens load for the demo workspace.
+- **Related app evidence:** `screenshots/01-login.png` through `screenshots/06-ai-assistant-prompt.png`.
 
-## Activity 2
+## 2. Application workflow testing
 
-- **Task:**
-- **How Code0 helped:**
-- **What I verified myself:**
-- **Outcome:**
-- **Screenshot:** `screenshots/code0-2.png`
+- **Task:** Review the main user workflows and investigate deployment-time issues.
+- **How Code0 helped:** Assisted with checking the app flows and understanding issues during testing.
+- **What I verified:** Logged into the deployed app, checked the API liveness and readiness responses, and confirmed the AI analysis screen returned a result for a seeded sample failure.
+- **Outcome:** The API, MongoDB, and Redis health checks returned healthy responses, and the demo UI workflows were accessible. The seeded localhost integrations were not replayed.
+- **Related app evidence:** `screenshots/02-overview-dashboard.png`, `screenshots/09-event-details.png`, and `screenshots/11-ai-root-cause-analysis.png`.
 
-## Activity 3
+## 3. Vercel deployment
 
-- **Task:**
-- **How Code0 helped:**
-- **What I verified myself:**
-- **Outcome:**
-- **Screenshot:** `screenshots/code0-3.png`
+- **Task:** Deploy the Vite frontend and configure its API and Socket.IO URLs.
+- **How Code0 helped:** Provided assistance during the Vercel deployment and environment-variable setup.
+- **What I verified:** Checked that the production Vercel deployment reached Ready status and that the Render API health endpoints responded successfully.
+- **Outcome:** The frontend is available at <https://relayopsai-nine.vercel.app> and connects to the Render API.
 
-## Activity 4 (optional)
+## 4. Project documentation
 
-- **Task:**
-- **How Code0 helped:**
-- **What I verified myself:**
-- **Outcome:**
-- **Screenshot:** `screenshots/code0-4.png`
-
-## Activity 5 (optional)
-
-- **Task:**
-- **How Code0 helped:**
-- **What I verified myself:**
-- **Outcome:**
-- **Screenshot:** `screenshots/code0-5.png`
+- **Task:** Prepare the project README and setup/deployment documentation.
+- **How Code0 helped:** Assisted with organizing and writing the project documentation.
+- **What I verified:** Checked the setup instructions against the workspace scripts and deployment configuration, and confirmed the screenshot paths referenced by the README exist.
+- **Outcome:** The README documents the architecture, setup, free Render limitations, live URLs, and ordered app screenshots.

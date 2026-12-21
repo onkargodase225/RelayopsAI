@@ -251,18 +251,14 @@ The final file is a 20 × 30 px partial capture, so it is linked rather than dis
 
 ## Code0
 
-This internship assignment requires using the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) during development.
+Code0 assisted with four parts of the work: React frontend development, application workflow review, Vercel deployment setup, and project documentation. The full activity log and the checks performed are in [docs/code0-usage.md](docs/code0-usage.md).
 
-The VS Code workspace recommends that extension in `.vscode/extensions.json`. Record 3–5 real sessions (prompt, what you kept, what you changed, and a screenshot) in [docs/code0-usage.md](docs/code0-usage.md), then copy a short summary into the table below before you submit the repository.
-
-| # | Activity | How Code0 helped | What I verified | Outcome |
-| --- | --- | --- | --- | --- |
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-
----
-
+| # | Activity | What I verified | Outcome |
+| --- | --- | --- | --- |
+| 1 | React frontend development | Checked the deployed login, overview, integrations, events, deliveries, and AI screens. | Main frontend screens load on Vercel. |
+| 2 | Workflow testing | Checked API liveness/readiness and the AI analysis of a seeded failure. | API, MongoDB, and Redis reported healthy; the demo workflows loaded. |
+| 3 | Vercel deployment | Checked the Production deployment status and Render health endpoints. | Frontend deployed at [relayopsai-nine.vercel.app](https://relayopsai-nine.vercel.app). |
+| 4 | Documentation | Checked commands, deployment settings, and screenshot links against the project. | README and Code0 activity log updated. |
 ## Known limitations
 
 - Multiple API replicas should use a Socket.IO Redis adapter for sticky realtime fan-out.
